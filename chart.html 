@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>練習累計日数グラフ</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.3.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <style>
+    #practiceChart { width: 800px; height: 400px; }
+    button { margin: 5px; padding: 10px; font-size: 16px; }
+  </style>
+</head>
+<body>
+  <h2>累計練習日数</h2>
+  <canvas id="practiceChart"></canvas>
+  <div>
+    <button onclick="addPractice(0)">Aちゃん練習</button>
+    <button onclick="addPractice(1)">Bくん練習</button>
+    <button onclick="addPractice(2)">Cちゃん練習</button>
+    <button onclick="addPractice(3)">Dくん練習</button>
+  </div>
+  <p id="comment" style="color:red; font-weight:bold;"></p>
+
+  <script>
+    const students = ['Aちゃん','Bくん','Cちゃん','Dくん'];
+    const ctx = document.getElementById('practiceChart').getContext('2d');
+
+    // 累計データをlocalStorageから取得、なければ0
+    let totalData = JSON.parse(localStorage.getItem('totalData')) || [0,0,0,0];
+    let todayData = [0,0,0,0]; // 今日の練習回数
+    let lastDate = localStorage.getItem('lastDate') || '';
+
+    const chart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: students,
+        datasets: [{
+          label: '累計練習日数',
+          data: totalData,
+          backgroundColor: ['red','blue','green','orange']
+        }]
+      },
+      options: {
+        plugins: {
+          datalabels: { anchor:'end', align:'end', color:'black', font:{weight:'bold', size:16} }
+        },
+        scales: { y: { beginAtZero: true, ticks:{ stepSize: 1 } } }
+      },
+      plugins: [ChartDataLabels]
+    });
+
+    // 今日の日付チェック
+    function checkDate() {
+      const today = new Date().toISOString().split('T')[0];
+      if(today !== lastDate){
+        todayData = [0,0,0,0]; // 今日の練習リセット
+        localStorage.setItem('lastDate', today);
+        lastDate = today;
+        showComment();
+      }
+    }
+
+    // 練習ボタンを押したら累計に反映
+    function addPractice(index){
+      if(todayData[index] === 0){ // 今日初めて練習したら累計に1追加
+        totalData[index] += 1;
+        todayData[index] = 1;
+        localStorage.setItem('totalData', JSON.stringify(totalData));
+        chart.data.datasets[0].data = totalData;
+        chart.update();
+        showComment();
+      }
+    }
+
+    // 練習していない生徒にコメント
+    function showComment(){
+      const comments = [];
+      todayData.forEach((val,i)=>{
+        if(val===0) comments.push(`${students[i]}さん、今日も練習しよう！`);
+      });
+      document.getElementById('comment').innerText = comments.join('　');
+    }
+
+    checkDate();
+
+    // 1分ごとに日付チェックして、0時になったらリセット
+    setInterval(()=>{
+      const now = new Date();
+      if(now.getHours()===0 && now.getMinutes()===0){
+        checkDate();
+      }
+    }, 60000);
+  </script>
+</body>
+</html>
